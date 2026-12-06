@@ -1,0 +1,17 @@
+node_modules/
+.next/
+next-env.d.ts
+dist/
+*.tsbuildinfo
+.env
+.env.local
+test-results/
+playwright-report/
+coverage/
+*.log
+.DS_Store
+
+# local agent and workshop scratch
+.worktrees/
+.scratch/
+.claude/settings.local.json
