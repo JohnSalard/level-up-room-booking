@@ -1,4 +1,8 @@
 import pg from "pg";
 import { config } from "../config.ts";
 
-export const pool = new pg.Pool({ connectionString: config.databaseUrl, max: 10 });
+export function createPool(connectionString: string, max = 10): pg.Pool {
+  return new pg.Pool({ connectionString, max });
+}
+
+export const pool = createPool(config.databaseUrl);

@@ -5,5 +5,5 @@
     "allowImportingTsExtensions": true,
     "erasableSyntaxOnly": true
   },
-  "include": ["tests/**/*.ts", "vitest.config.ts", "playwright.config.ts"]
+  "include": ["tests/**/*.ts", "vitest.config.ts", "vitest.pg.config.ts", "playwright.config.ts", "playwright.screens.config.ts"]
 }
