@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { leaveWaitlistAction } from "@/app/actions";
 import { ActionButton } from "@/components/ActionButton";
+import { DateTile } from "@/components/DateTile";
 import { PageHeader } from "@/components/PageHeader";
 import { getAllRooms, getMyWaitlist } from "@/lib/api";
 import { dateKey, durationMinutes, timeKey } from "@/lib/calendar";
@@ -41,8 +42,9 @@ export default async function WaitlistPage() {
         <ul className="booking-list">
           {active.map((entry) => (
             <li key={entry.id} className="card row booking-row">
-              <div>
-                <strong>{roomName(entry.roomId)}</strong>{" "}
+              <DateTile iso={entry.startAt} />
+              <div className="booking-what">
+                <strong className="booking-title">{roomName(entry.roomId)}</strong>{" "}
                 {entry.status === "notified" ? (
                   <span className="badge success">Slot is free</span>
                 ) : (

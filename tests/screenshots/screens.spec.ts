@@ -25,9 +25,9 @@ function nextWeekday(from = new Date(), skip = 1): Date {
   return date;
 }
 
-async function shot(page: Page, name: string) {
+async function shot(page: Page, name: string, fullPage = true) {
   await page.waitForLoadState("networkidle");
-  await page.screenshot({ path: `${OUT}/${name}.png`, fullPage: true, animations: "disabled" });
+  await page.screenshot({ path: `${OUT}/${name}.png`, fullPage, animations: "disabled" });
 }
 
 test.describe.configure({ mode: "serial" });
@@ -136,8 +136,8 @@ test.describe("mobile", () => {
   test("rooms and my bookings on a phone", async ({ page }) => {
     await actAs(page, USERS.ploy);
     await page.goto(`/rooms/${ROOMS.pai}?date=${day}`);
-    await shot(page, "15-mobile-room-detail");
+    await shot(page, "15-mobile-room-detail", false); // one screen: the tabs are fixed to its bottom
     await page.goto("/my-bookings");
-    await shot(page, "16-mobile-my-bookings");
+    await shot(page, "16-mobile-my-bookings", false); // one screen: the tabs are fixed to its bottom
   });
 });

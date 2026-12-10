@@ -13,6 +13,9 @@ export function NotificationBell({ unread }: { unread: number }) {
           strokeLinejoin="round"
         />
       </svg>
+      <span className="bell-text" aria-hidden="true">
+        Notifications
+      </span>
       {unread > 0 && (
         <span className="badge-count" aria-hidden="true">
           {unread > 9 ? "9+" : unread}

@@ -1,13 +1,13 @@
 import Link from "next/link";
-import { NavLinks } from "@/components/NavLinks";
+import { NavLinks, type NavItem } from "@/components/NavLinks";
 import { currentUser } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
-const TABS = [
-  { href: "/admin/dashboard", label: "Dashboard" },
-  { href: "/admin/rooms", label: "Rooms" },
-  { href: "/admin/audit", label: "Audit log" },
+const TABS: NavItem[] = [
+  { href: "/admin/dashboard", label: "Dashboard", icon: "dashboard" },
+  { href: "/admin/rooms", label: "Rooms", icon: "rooms" },
+  { href: "/admin/audit", label: "Audit log", icon: "audit" },
 ];
 
 /** Admins only. The API checks the role again on every admin call. */

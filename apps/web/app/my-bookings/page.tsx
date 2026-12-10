@@ -2,6 +2,7 @@ import Link from "next/link";
 import { checkInAction } from "@/app/actions";
 import { ActionButton } from "@/components/ActionButton";
 import { CancelButton } from "@/components/CancelButton";
+import { DateTile } from "@/components/DateTile";
 import { getAllRooms, getMyBookingHistory, getMyBookings } from "@/lib/api";
 import { formatRange, formatTime } from "@/lib/format";
 import { currentUserId } from "@/lib/session";
@@ -62,8 +63,9 @@ export default async function MyBookingsPage({ searchParams }: PageProps<"/my-bo
             const state = checkIn(booking, now);
             return (
               <li key={booking.id} className="card row booking-row">
-                <div>
-                  <strong>{booking.title}</strong>
+                <DateTile iso={booking.startAt} />
+                <div className="booking-what">
+                  <strong className="booking-title">{booking.title}</strong>
                   {booking.seriesId && <span className="badge">Repeats</span>}
                   {state === "done" && <span className="badge success">Checked in</span>}
                   <p className="muted">

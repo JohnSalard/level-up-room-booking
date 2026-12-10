@@ -4,6 +4,7 @@ import { joinWaitlistAction } from "@/app/actions";
 import { ActionButton } from "@/components/ActionButton";
 import { EquipmentList } from "@/components/EquipmentList";
 import { PageHeader } from "@/components/PageHeader";
+import { RoomFacts } from "@/components/RoomFacts";
 import { RoomIllustration } from "@/components/RoomIllustration";
 import { errorMessage, findAvailability } from "@/lib/api";
 import { DURATIONS, START_TIMES } from "@/lib/booking-rules";
@@ -105,16 +106,19 @@ export default async function FindRoomPage({ searchParams }: PageProps<"/find">)
             <ul className="room-grid compact">
               {result.available.map((room) => (
                 <li key={room.id} className="card room-card">
-                  <RoomIllustration room={room} className="room-photo" />
+                  <div className="room-card-top">
+                    <RoomIllustration room={room} className="room-photo" headroom={24} />
+                    <span className="status free">
+                      Free {start}–{timeKey(result.endAt)}
+                    </span>
+                  </div>
                   <div className="room-card-body">
                     <h3>
                       <Link href={`/rooms/${room.id}?date=${date}`} className="plain-link">
                         {room.name}
                       </Link>
                     </h3>
-                    <p className="muted">
-                      {room.building} · Floor {room.floor} · {room.capacity} seats
-                    </p>
+                    <RoomFacts room={room} />
                     <EquipmentList items={room.equipment} />
                     <div className="card-actions">
                       <Link href={bookLink(room.id, result.startAt, duration)} className="button" aria-label={`Book ${room.name} at ${start}`}>

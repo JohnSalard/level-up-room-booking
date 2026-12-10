@@ -5,6 +5,7 @@ import { ActionButton } from "@/components/ActionButton";
 import { DateNav } from "@/components/DateNav";
 import { EquipmentList } from "@/components/EquipmentList";
 import { FavouriteButton } from "@/components/FavouriteButton";
+import { RoomFacts } from "@/components/RoomFacts";
 import { RoomIllustration } from "@/components/RoomIllustration";
 import { HourScale, Track, type TrackItem } from "@/components/Track";
 import { getFavouriteRoomIds, getRoomSchedule } from "@/lib/api";
@@ -59,9 +60,7 @@ export default async function RoomPage({ params, searchParams }: PageProps<"/roo
             <h1>{room.name}</h1>
             <FavouriteButton roomId={room.id} roomName={room.name} favourite={favouriteIds.includes(room.id)} />
           </div>
-          <p className="muted">
-            {room.building} · Floor {room.floor} · up to {room.capacity} people
-          </p>
+          <RoomFacts room={room} />
           <EquipmentList items={room.equipment} />
           {room.description && <p>{room.description}</p>}
           {!room.isActive && <p className="notice warning">This room is closed for booking.</p>}

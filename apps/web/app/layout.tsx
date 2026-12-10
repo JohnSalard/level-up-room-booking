@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import localFont from "next/font/local";
 import Link from "next/link";
 import { Suspense } from "react";
 import { NavLinks, type NavItem } from "@/components/NavLinks";
@@ -14,12 +15,16 @@ export const metadata: Metadata = {
   description: "Book a meeting room at the office",
 };
 
+// Both fonts are open source (SIL OFL) and live in the repo, so a build needs no network.
+const display = localFont({ src: "./fonts/bricolage-grotesque.woff2", weight: "200 800", variable: "--font-display" });
+const text = localFont({ src: "./fonts/instrument-sans.woff2", weight: "400 700", variable: "--font-text" });
+
 const NAV: NavItem[] = [
-  { href: "/", label: "Rooms" },
-  { href: "/find", label: "Find a room" },
-  { href: "/calendar", label: "Calendar" },
-  { href: "/my-bookings", label: "My bookings" },
-  { href: "/waitlist", label: "Waitlist" },
+  { href: "/", label: "Rooms", icon: "rooms" },
+  { href: "/find", label: "Find a room", icon: "find" },
+  { href: "/calendar", label: "Calendar", icon: "calendar" },
+  { href: "/my-bookings", label: "My bookings", icon: "bookings" },
+  { href: "/waitlist", label: "Waitlist", icon: "waitlist" },
 ];
 
 /** header data; the page still renders when the API is down */
@@ -35,10 +40,10 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   const userId = await currentUserId();
   const { users, unread } = await loadHeader(userId);
   const me = users.find((user) => user.id === userId);
-  const nav = me?.role === "admin" ? [...NAV, { href: "/admin", label: "Admin" }] : NAV;
+  const nav = me?.role === "admin" ? [...NAV, { href: "/admin", label: "Admin", icon: "admin" as const }] : NAV;
 
   return (
-    <html lang="en">
+    <html lang="en" className={`${display.variable} ${text.variable}`}>
       <body>
         <a href="#main" className="skip-link">
           Skip to content
@@ -46,11 +51,12 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <header className="topbar">
           <div className="topbar-inner">
             <Link href="/" className="brand">
-              <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
-                <rect x="3" y="4" width="18" height="17" rx="3" fill="currentColor" opacity="0.15" />
-                <path d="M3 9h18 M8 2v4 M16 2v4 M7 13h4v4H7z" fill="none" stroke="currentColor" strokeWidth="1.8" />
+              {/* a room seen from above: three walls, the door open */}
+              <svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true" focusable="false" className="brand-mark">
+                <rect width="32" height="32" rx="9" />
+                <path d="M9 22V9h14v13h-4.5 M9 22h4 M13 22a6 6 0 0 1 6-6v6" fill="none" strokeWidth="2.4" strokeLinejoin="round" strokeLinecap="round" />
               </svg>
-              Room Booking
+              <span>Room Booking</span>
             </Link>
             <nav aria-label="Main">
               <NavLinks items={nav} />

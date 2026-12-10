@@ -2,10 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Icon, type IconName } from "./Icon";
 
 export interface NavItem {
   href: string;
   label: string;
+  icon?: IconName;
 }
 
 function isCurrent(pathname: string, href: string): boolean {
@@ -20,7 +22,8 @@ export function NavLinks({ items }: { items: NavItem[] }) {
       {items.map((item) => (
         <li key={item.href}>
           <Link href={item.href} aria-current={isCurrent(pathname, item.href) ? "page" : undefined}>
-            {item.label}
+            {item.icon && <Icon name={item.icon} />}
+            <span>{item.label}</span>
           </Link>
         </li>
       ))}

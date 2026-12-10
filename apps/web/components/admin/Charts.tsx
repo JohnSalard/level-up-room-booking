@@ -69,7 +69,7 @@ export function HoursChart({ hours }: { hours: UsageStats["hours"] }) {
             {barHeight > 0 && (
               <path
                 d={`M${x},${top + plot} V${y + r} Q${x},${y} ${x + r},${y} H${x + bar - r} Q${x + bar},${y} ${x + bar},${y + r} V${top + plot} Z`}
-                className="chart-bar"
+                className={h === busiest ? "chart-bar peak" : "chart-bar"}
               />
             )}
             {h === busiest && h.bookedMinutes > 0 && (
