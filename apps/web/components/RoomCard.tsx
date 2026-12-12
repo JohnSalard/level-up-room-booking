@@ -22,7 +22,6 @@ export function RoomCard({ room, favourite, today }: RoomCardProps) {
         <RoomIllustration room={room} className="room-photo" headroom={24} />
         {status && <span className={`status ${status.kind}`}>{status.label}</span>}
         <FavouriteButton roomId={room.id} roomName={room.name} favourite={favourite} />
-        {today && <DayStrip {...today} />}
       </div>
       <div className="room-card-body">
         <h2>
@@ -32,6 +31,16 @@ export function RoomCard({ room, favourite, today }: RoomCardProps) {
         </h2>
         <RoomFacts room={room} />
         <EquipmentList items={room.equipment} />
+        {today && (
+          <div className="today" aria-hidden="true">
+            <span className="today-label">Today</span>
+            <DayStrip {...today} />
+            <span className="today-hours">
+              <span>08:00</span>
+              <span>18:00</span>
+            </span>
+          </div>
+        )}
         <div className="card-actions">
           <Link href={`/rooms/${room.id}/book`} className="button" aria-label={`Book ${room.name}`}>
             Book

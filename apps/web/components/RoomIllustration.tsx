@@ -1,20 +1,8 @@
 import type { Room } from "@/lib/types";
 
-/** Paper and ink of a room's plan. A room keeps its colours because they come from its name. */
-const TINTS = [
-  { paper: "#e3f1e4", ink: "#1f5b43", seat: "#8fc3a0" },
-  { paper: "#e2ecfa", ink: "#2b4a86", seat: "#97b6e6" },
-  { paper: "#fdebdc", ink: "#8a4a1f", seat: "#edb488" },
-  { paper: "#ede8fb", ink: "#4f3d92", seat: "#b7a6ec" },
-  { paper: "#fbf2cf", ink: "#735812", seat: "#dfc15e" },
-  { paper: "#fbe4ea", ink: "#8b3150", seat: "#e9a0b6" },
-];
-
-export function roomTint(name: string) {
-  let hash = 0;
-  for (const char of name) hash = (hash * 31 + char.charCodeAt(0)) % 9973;
-  return TINTS[hash % TINTS.length];
-}
+/** Every room is drawn as the same architect's plan, so the plans compare at a glance: light from the top left,
+ *  slate walls on dotted drafting paper, furniture that casts a soft shadow. */
+const PLAN = { ink: "#1f3f50", seat: "#c6d7e1", seatEdge: "#9db6c4", shadow: "#16313f", glass: ["#dff0f7", "#a6cde0"], leaf: "#8fb5a2" };
 
 interface Seat {
   x: number;
@@ -55,51 +43,95 @@ function layOut(capacity: number): { table: { w: number; h: number; round: boole
  * plan, for a card that puts its status there.
  */
 export function RoomIllustration({ room, className, headroom = 0 }: { room: Room; className?: string; headroom?: number }) {
-  const { paper, ink, seat } = roomTint(room.name);
+  const { ink, seat, seatEdge, shadow, glass, leaf } = PLAN;
   const { table, seats } = layOut(room.capacity);
   const has = (item: Room["equipment"][number]) => room.equipment.includes(item);
   const screen = has("tv") || has("projector");
+  // ids of the paper, grid, glass and beam: unique per room, as a page shows many plans
+  const id = `plan-${room.id}`;
+  const top = -headroom;
+  const height = 200 + headroom;
+  const tableX = MIDDLE.x - table.w / 2;
+  const tableY = MIDDLE.y - table.h / 2;
+  const tableR = table.round ? table.w / 2 : 12;
 
   return (
-    <svg viewBox={`0 ${-headroom} 320 ${200 + headroom}`} className={className} aria-hidden="true" focusable="false">
-      <rect y={-headroom} width="320" height={200 + headroom} fill={paper} />
-      {/* floor, and the walls with a gap for the door at the bottom right */}
-      <rect x="26" y="22" width="268" height="156" rx="4" fill="#ffffff" fillOpacity="0.72" />
-      <path d="M232 178H28.5A2.5 2.5 0 0 1 26 175.5V24.5A2.5 2.5 0 0 1 28.5 22h263A2.5 2.5 0 0 1 294 24.5v151A2.5 2.5 0 0 1 291.5 178H268" fill="none" stroke={ink} strokeWidth="5" strokeLinecap="round" />
-      <path d="M268 178V142 A36 36 0 0 0 232 178" fill="none" stroke={ink} strokeWidth="1.5" strokeDasharray="3 4" opacity="0.6" />
-      <path d="M268 178V142" stroke={ink} strokeWidth="2.5" strokeLinecap="round" />
-      {/* window */}
-      <path d="M26 62v64" stroke={paper} strokeWidth="5" />
-      <path d="M24 62v64 M28 62v64" stroke={ink} strokeWidth="1.5" />
+    <svg viewBox={`0 ${top} 320 ${height}`} className={className} aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id={`${id}-paper`} x1="0" y1="0" x2="0.4" y2="1">
+          <stop offset="0" stopColor="#f5f8fa" />
+          <stop offset="1" stopColor="#e5edf2" />
+        </linearGradient>
+        <pattern id={`${id}-grid`} width="14" height="14" patternUnits="userSpaceOnUse">
+          <circle cx="2" cy="2" r="0.9" fill="#c3d2db" />
+        </pattern>
+        <linearGradient id={`${id}-glass`} x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor={glass[0]} />
+          <stop offset="1" stopColor={glass[1]} />
+        </linearGradient>
+        <linearGradient id={`${id}-beam`} x1="0" y1="1" x2="0" y2="0">
+          <stop offset="0" stopColor="#2e6f8e" stopOpacity="0" />
+          <stop offset="1" stopColor="#2e6f8e" stopOpacity="0.26" />
+        </linearGradient>
+        <linearGradient id={`${id}-floor`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#ffffff" />
+          <stop offset="1" stopColor="#f6f9fb" />
+        </linearGradient>
+      </defs>
+      <rect y={top} width="320" height={height} fill={`url(#${id}-paper)`} />
+      <rect y={top} width="320" height={height} fill={`url(#${id}-grid)`} />
+      {/* the room sits on the paper: its shadow falls down and to the right */}
+      <rect x="31" y="28" width="268" height="156" rx="6" fill={shadow} opacity="0.1" />
+      <rect x="26" y="22" width="268" height="156" rx="4" fill={`url(#${id}-floor)`} />
+      {/* walls, with a gap for the door at the bottom right, and a light edge on their inner side */}
+      <path d="M232 178H28.5A2.5 2.5 0 0 1 26 175.5V24.5A2.5 2.5 0 0 1 28.5 22h263A2.5 2.5 0 0 1 294 24.5v151A2.5 2.5 0 0 1 291.5 178H268" fill="none" stroke={ink} strokeWidth="6" strokeLinecap="round" />
+      <path d="M232 174.5H30V25.5h260v149h-22" fill="none" stroke="#ffffff" strokeWidth="1.2" opacity="0.9" />
+      <path d="M268 178V142 A36 36 0 0 0 232 178" fill="none" stroke={ink} strokeWidth="1.3" strokeDasharray="3 4" opacity="0.5" />
+      <path d="M268 178V142" stroke={ink} strokeWidth="2.6" strokeLinecap="round" />
+      {/* window: glass set in the left wall */}
+      <rect x="22.5" y="60" width="7" height="68" rx="2" fill={`url(#${id}-glass)`} stroke={ink} strokeWidth="1.4" />
+      <path d="M26 60v68" stroke="#ffffff" strokeWidth="0.8" opacity="0.8" />
       {/* what a projector throws on the wall */}
-      {has("projector") && <path d={`M${MIDDLE.x} ${MIDDLE.y - 24} L120 30 H200 Z`} fill={seat} opacity="0.35" />}
-      {screen && <rect x="116" y="26" width="88" height="7" rx="3.5" fill={ink} />}
-      {has("video") && <circle cx="160" cy={screen ? 41 : 33} r="4.5" fill={ink} />}
-      {has("whiteboard") && <rect x="280" y="62" width="9" height="62" rx="3" fill="#ffffff" stroke={ink} strokeWidth="1.8" />}
-      {/* plant */}
-      <g transform="translate(48 46)" fill={seat}>
-        {[0, 60, 120, 180, 240, 300].map((turn) => (
-          <ellipse key={turn} cx="0" cy="-8" rx="4.5" ry="8" transform={`rotate(${turn})`} />
+      {has("projector") && <path d={`M${MIDDLE.x} ${MIDDLE.y - 26} L118 34 H202 Z`} fill={`url(#${id}-beam)`} />}
+      {screen && (
+        <g>
+          <rect x="114" y="26.5" width="92" height="8" rx="3" fill="#18262e" />
+          <path d="M118 28.5h84" stroke="#6d8c9c" strokeWidth="1" strokeLinecap="round" />
+        </g>
+      )}
+      {has("video") && (
+        <g transform={`translate(160 ${screen ? 43 : 34})`}>
+          <circle r="4.6" fill="#18262e" />
+          <circle cx="-1.2" cy="-1.2" r="1.3" fill="#8fb3c6" />
+        </g>
+      )}
+      {has("whiteboard") && (
+        <g>
+          <rect x="280.5" y="60" width="9" height="66" rx="2.5" fill="#ffffff" stroke={ink} strokeWidth="1.6" />
+          <path d="M283.5 68v12 M286 72v18" stroke="#2e6f8e" strokeWidth="1.1" strokeLinecap="round" opacity="0.7" />
+        </g>
+      )}
+      {/* a plant by the window */}
+      <g transform="translate(50 46)">
+        <circle cx="1.5" cy="2" r="9" fill={shadow} opacity="0.08" />
+        {[0, 72, 144, 216, 288].map((turn) => (
+          <ellipse key={turn} cx="0" cy="-6.5" rx="3.6" ry="7" fill={leaf} transform={`rotate(${turn})`} />
         ))}
-        <circle r="3.5" fill={ink} />
+        <circle r="3" fill="#5f8c77" />
       </g>
-      {/* chairs, then the table on top of them */}
+      {/* chairs, each with its shadow, then the table on top of them */}
       {seats.map((chair, i) => (
         <g key={i} transform={`translate(${chair.x.toFixed(1)} ${chair.y.toFixed(1)}) rotate(${chair.turn})`}>
-          <rect x="-7.5" y="-5" width="15" height="13" rx="4.5" fill={seat} />
+          <rect x="-6.5" y="-3.5" width="15" height="13" rx="4.5" fill={shadow} opacity="0.12" />
+          <rect x="-7.5" y="-5" width="15" height="13" rx="4.5" fill={seat} stroke={seatEdge} strokeWidth="0.8" />
           <path d="M-7.5 -5.5q7.5 -4 15 0" fill="none" stroke={ink} strokeWidth="2.2" strokeLinecap="round" />
         </g>
       ))}
-      <rect
-        x={MIDDLE.x - table.w / 2}
-        y={MIDDLE.y - table.h / 2}
-        width={table.w}
-        height={table.h}
-        rx={table.round ? table.w / 2 : 12}
-        fill="#ffffff"
-        stroke={ink}
-        strokeWidth="2.4"
-      />
+      <rect x={tableX + 2.5} y={tableY + 3.5} width={table.w} height={table.h} rx={tableR} fill={shadow} opacity="0.12" />
+      <rect x={tableX} y={tableY} width={table.w} height={table.h} rx={tableR} fill="#fdfcfa" stroke={ink} strokeWidth="2.2" />
+      {!table.round && table.w > 60 && (
+        <path d={`M${tableX + 8} ${tableY + 6}h${table.w - 16}`} stroke="#ffffff" strokeWidth="1.4" strokeLinecap="round" opacity="0.9" />
+      )}
     </svg>
   );
 }

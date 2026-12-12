@@ -16,8 +16,9 @@ export const metadata: Metadata = {
 };
 
 // Both fonts are open source (SIL OFL) and live in the repo, so a build needs no network.
-const display = localFont({ src: "./fonts/bricolage-grotesque.woff2", weight: "200 800", variable: "--font-display" });
-const text = localFont({ src: "./fonts/instrument-sans.woff2", weight: "400 700", variable: "--font-text" });
+// Source Serif 4 sets page titles and big figures, Inter everything you read or click.
+const display = localFont({ src: "./fonts/source-serif-4.woff2", weight: "200 900", variable: "--font-display" });
+const text = localFont({ src: "./fonts/inter.woff2", weight: "100 900", variable: "--font-text" });
 
 const NAV: NavItem[] = [
   { href: "/", label: "Rooms", icon: "rooms" },
