@@ -80,7 +80,7 @@
 
 /* the same tool at night: near-black paper, light ink, a lighter slate so links and your bookings still stand out */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --canvas: #0e1114;
     --surface: #151a1f;
     --sunken: #1b2128;
@@ -140,6 +140,76 @@
     --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23b6bdc6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     --search-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23959ea9' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6.5'/%3E%3Cpath d='m20 20-4.2-4.2'/%3E%3C/svg%3E");
   }
+}
+
+/* the theme switch in the header picked dark */
+:root[data-theme="dark"] {
+  --canvas: #0e1114;
+  --surface: #151a1f;
+  --sunken: #1b2128;
+  --ink: #e8ebee;
+  --ink-2: #b6bdc6;
+  --ink-3: #959ea9;
+  --line: #262d35;
+  --line-strong: #606b78;
+
+  --primary: #e8ebee;
+  --primary-hover: #ffffff;
+  --on-primary: #111418;
+  --on-primary-2: #5d6673;
+
+  --accent: #6cb2d2;
+  --accent-hover: #8cc5df;
+  --accent-soft: #1b2e39;
+  --accent-ink: #a8d3e6;
+  --accent-line: #2c4757;
+  --on-accent: #0b1a22;
+
+  --busy: #222a33;
+  --busy-ink: #d6dce2;
+  --busy-line: #8794a1;
+  --busy-ring: #34404c;
+  --track: #12171c;
+  --grid-line: rgb(255 255 255 / 0.06);
+  --now: #ff5a4f;
+  --on-now: #111418;
+  --maint: #c99a3c;
+  --maint-a: #2b2414;
+  --maint-b: #45391b;
+  --maint-c: #4f411e;
+  --maint-ink: #f0d79a;
+
+  --danger: #ff8178;
+  --danger-soft: #34191a;
+  --danger-line: #6b2f2b;
+  --success: #63d39c;
+  --success-soft: #142c1e;
+  --success-line: #2b5a3f;
+  --warning: #f0b955;
+  --warning-soft: #2f2610;
+  --warning-line: #66511f;
+  --info: #a8d3e6;
+  --info-soft: #1b2e39;
+  --info-line: #2c4757;
+  --chrome: #111519;
+  --chrome-glass: rgb(17 21 25 / 0.96);
+  --glass: rgb(21 26 31 / 0.92);
+  --hover: #1a2027;
+  --star: #e5a93a;
+  --chart: #5d8aa5;
+
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-raised: 0 14px 30px -14px rgb(0 0 0 / 0.7), 0 2px 6px rgb(0 0 0 / 0.35);
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23b6bdc6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --search-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23959ea9' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6.5'/%3E%3Cpath d='m20 20-4.2-4.2'/%3E%3C/svg%3E");
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
 }
 
 * {
@@ -253,7 +323,7 @@ h3 {
 }
 
 @media (prefers-color-scheme: dark) {
-  .plan {
+  :root:not([data-theme="light"]) .plan {
     --plan-paper-1: #18212a;
     --plan-paper-2: #121920;
     --plan-dot: #2a3844;
@@ -277,9 +347,36 @@ h3 {
   }
 
   /* shadows keep their light-theme opacity attributes; on dark paper they need more to show */
-  .plan .plan-shadow {
+  :root:not([data-theme="light"]) .plan .plan-shadow {
     opacity: 0.35;
   }
+}
+
+:root[data-theme="dark"] .plan {
+  --plan-paper-1: #18212a;
+  --plan-paper-2: #121920;
+  --plan-dot: #2a3844;
+  --plan-floor-1: #1d2630;
+  --plan-floor-2: #19212a;
+  --plan-ink: #9cc4d8;
+  --plan-edge: rgb(255 255 255 / 0.08);
+  --plan-shadow: #000000;
+  --plan-glass-1: #2c4d60;
+  --plan-glass-2: #3f7896;
+  --plan-beam: #6cb2d2;
+  --plan-device: #0b1014;
+  --plan-device-shine: #4f6b7a;
+  --plan-lens: #6d97ad;
+  --plan-board: #e8ebee;
+  --plan-seat: #34495a;
+  --plan-seat-edge: #4b6578;
+  --plan-table: #24303b;
+  --plan-leaf: #5f9a80;
+  --plan-leaf-core: #3f7560;
+}
+
+:root[data-theme="dark"] .plan .plan-shadow {
+  opacity: 0.35;
 }
 
 .plan-paper-1 { stop-color: var(--plan-paper-1); }
@@ -413,6 +510,68 @@ h3 {
   font-variant-numeric: tabular-nums;
 }
 
+/* light, dark or the device's own: three icons in one pill */
+.theme-switch {
+  display: inline-flex;
+  gap: 2px;
+  min-width: 0;
+  margin: 0;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--sunken);
+}
+
+.theme-switch label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 28px;
+  border-radius: 6px;
+  color: var(--ink-3);
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+
+/* the radio itself covers the whole button, transparent, so a click or a test lands on it */
+.theme-switch input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.theme-switch label:hover {
+  color: var(--ink);
+}
+
+/* the picked one: raised and in the accent, like the current page in the nav, so it reads in dark too */
+.theme-switch label:has(:checked) {
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--shadow);
+  color: var(--accent);
+}
+
+/* while the theme flips, nothing fades: every colour changes in the same frame */
+.theme-changing *,
+.theme-changing *::before,
+.theme-changing *::after {
+  transition: none !important;
+}
+
+.theme-switch label:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
 .avatar {
   flex: none;
   display: grid;
@@ -508,6 +667,15 @@ h3 {
   .topbar-tools {
     display: grid;
     gap: 8px;
+  }
+
+  .theme-switch {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .theme-switch label {
+    width: auto;
   }
 
   .bell .badge-count {
@@ -2512,7 +2680,12 @@ td > .badge {
   }
 
   .user-switcher select {
-    max-width: 128px;
+    max-width: 104px;
+  }
+
+  .theme-switch label {
+    width: 26px;
+    height: 26px;
   }
 
   .two-columns,

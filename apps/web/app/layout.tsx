@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
+import { cookies } from "next/headers";
 import Link from "next/link";
 import { Suspense } from "react";
 import { NavLinks, type NavItem } from "@/components/NavLinks";
 import { NotificationBell } from "@/components/NotificationBell";
+import { ThemeSwitch } from "@/components/ThemeSwitch";
 import { UserSwitcher } from "@/components/UserSwitcher";
 import { getNotifications, getUsers } from "@/lib/api";
 import { currentUserId } from "@/lib/session";
+import { parseTheme, THEME_COOKIE, themeAttribute } from "@/lib/theme";
 import type { User } from "@/lib/types";
 import "./globals.css";
 
@@ -40,11 +43,13 @@ async function loadHeader(userId: string): Promise<{ users: User[]; unread: numb
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const userId = await currentUserId();
   const { users, unread } = await loadHeader(userId);
+  const theme = parseTheme((await cookies()).get(THEME_COOKIE)?.value);
   const me = users.find((user) => user.id === userId);
   const nav = me?.role === "admin" ? [...NAV, { href: "/admin", label: "Admin", icon: "admin" as const }] : NAV;
 
   return (
-    <html lang="en" className={`${display.variable} ${text.variable}`}>
+    // data-theme is changed in the browser by the theme switch too
+    <html lang="en" className={`${display.variable} ${text.variable}`} data-theme={themeAttribute(theme)} suppressHydrationWarning>
       <body>
         <a href="#main" className="skip-link">
           Skip to content
@@ -63,6 +68,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
               <NavLinks items={nav} />
             </nav>
             <div className="topbar-tools">
+              <ThemeSwitch key={theme} initial={theme} />
               <NotificationBell unread={unread} />
               {users.length > 0 && (
                 <Suspense>
