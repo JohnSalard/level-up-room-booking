@@ -133,6 +133,91 @@ describe("PATCH /bookings/:id", () => {
     await server.repo.setBookingStatus(created.id, "cancelled");
     expect((await api(server, "PATCH", `/bookings/${created.id}`, { user: ploy.id, body: { title: "Back" } })).status).toBe(409);
   });
+
+  it("keeps a moved booking inside office hours and on quarter hours", async () => {
+    const created = await book(standup);
+    const move = (start: string, end: string) => api(server, "PATCH", `/bookings/${created.id}`, { user: ploy.id, body: slot(start, end) });
+    expect((await move("17:00", "18:00")).status).toBe(200);
+    expect(await move("17:30", "18:15")).toMatchObject({ status: 400, body: { error: "Rooms can only be booked between 08:00 and 18:00" } });
+    expect(await move("10:10", "11:00")).toMatchObject({ status: 400, body: { error: "Bookings must start and end on a quarter hour" } });
+  });
+
+  it("leaves the booking and the audit log alone when the new time clashes", async () => {
+    const created = await book(standup);
+    const other = await book({ ...standup, title: "Other", ...slot("13:00", "14:00") }, ton.id);
+    const before = await server.repo.findBooking(created.id);
+
+    const res = await api(server, "PATCH", `/bookings/${created.id}`, { user: ploy.id, body: slot("12:30", "13:30") });
+    expect(res).toMatchObject({
+      status: 409,
+      body: { error: "Phuket is already booked at that time", code: "BOOKING_CONFLICT", conflictingBookingId: other.id },
+    });
+    expect(await server.repo.findBooking(created.id)).toEqual(before);
+    expect((await audit()).filter((entry) => entry.action === "updated")).toEqual([]);
+  });
+
+  it("refuses to move into maintenance or to a room that is switched off", async () => {
+    const created = await book(standup);
+    await server.repo.createMaintenance({ roomId: phuket.id, startAt: officeTime(DAY, "13:00"), endAt: officeTime(DAY, "15:00"), reason: "AV", createdBy: mali.id });
+    await server.repo.updateRoom(chiangMai.id, { isActive: false });
+    const before = await server.repo.findBooking(created.id);
+    const patch = (body: Record<string, unknown>) => api(server, "PATCH", `/bookings/${created.id}`, { user: ploy.id, body });
+
+    expect(await patch(slot("13:30", "14:30"))).toMatchObject({
+      status: 409,
+      body: { error: "Phuket is closed for maintenance at that time", code: "ROOM_MAINTENANCE" },
+    });
+    expect(await patch({ roomId: chiangMai.id })).toMatchObject({ status: 409, body: { error: "Chiang Mai is closed for booking" } });
+    expect(await server.repo.findBooking(created.id)).toEqual(before);
+  });
+
+  it("logs the old and the new time of a move", async () => {
+    const created = await book(standup);
+    await api(server, "PATCH", `/bookings/${created.id}`, { user: ploy.id, body: slot("14:00", "15:00") });
+    expect((await audit())[0]).toMatchObject({
+      action: "updated",
+      actorName: "Ploy Srisuk",
+      summary: "moved from Tue 15 Jan, 10:00–11:00 to Tue 15 Jan, 14:00–15:00",
+    });
+  });
+
+  describe("after check-in", () => {
+    const checkIn = (id: string) => api(server, "POST", `/bookings/${id}/check-in`, { user: ploy.id });
+
+    async function checkedInStandup() {
+      const created = await book(standup);
+      now = officeTime(DAY, "09:50");
+      expect((await checkIn(created.id)).status).toBe(200);
+      return created;
+    }
+
+    it("asks for a new check-in when the start moves", async () => {
+      const { id } = await checkedInStandup();
+      const moved = await api(server, "PATCH", `/bookings/${id}`, { user: ploy.id, body: slot("14:00", "15:00") });
+      expect(moved).toMatchObject({ status: 200, body: { checkedInAt: null } });
+
+      now = officeTime(DAY, "13:44");
+      expect(await checkIn(id)).toMatchObject({ status: 409, body: { error: "Check-in opens at 13:45" } });
+      now = officeTime(DAY, "13:45");
+      expect((await checkIn(id)).status).toBe(200);
+    });
+
+    it("asks for a new check-in when the room changes", async () => {
+      const { id } = await checkedInStandup();
+      const moved = await api(server, "PATCH", `/bookings/${id}`, { user: ploy.id, body: { roomId: sukhothai.id } });
+      expect(moved).toMatchObject({ status: 200, body: { roomId: sukhothai.id, checkedInAt: null } });
+      expect((await checkIn(id)).status).toBe(200);
+    });
+
+    it("keeps the check-in when only the end changes", async () => {
+      const { id } = await checkedInStandup();
+      const extended = await api(server, "PATCH", `/bookings/${id}`, { user: ploy.id, body: slot("10:00", "11:30") });
+      expect(extended).toMatchObject({
+        status: 200,
+        body: { ...slot("10:00", "11:30"), checkedInAt: officeTime(DAY, "09:50").toISOString() },
+      });
+    });
+  });
 });
 
 describe("POST /bookings/:id/check-in", () => {
