@@ -113,6 +113,13 @@ describe("PATCH /bookings/:id", () => {
     expect((await patch(slot("10:00", "11:00", "2030-01-13"))).body.error).toBe("Cannot book a room in the past");
   });
 
+  it("extends a booking to exactly 3 hours but not to 3 hours and 15 minutes", async () => {
+    const created = await book(standup);
+    const patch = (end: string) => api(server, "PATCH", `/bookings/${created.id}`, { user: ploy.id, body: slot("09:00", end) });
+    expect((await patch("12:00")).status).toBe(200);
+    expect(await patch("12:15")).toMatchObject({ status: 400, body: { error: "A booking can be at most 3 hours long" } });
+  });
+
   it("only lets the owner change an upcoming, confirmed booking", async () => {
     const created = await book(standup);
     expect((await api(server, "PATCH", `/bookings/${created.id}`, { user: ton.id, body: { title: "Mine" } })).status).toBe(403);

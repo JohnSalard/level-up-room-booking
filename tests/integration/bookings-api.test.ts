@@ -86,6 +86,20 @@ describe("POST /bookings", () => {
     expect(res.status).toBe(400);
   });
 
+  it.each([
+    ["09:00", "12:00"],
+    ["15:00", "18:00"],
+  ])("accepts exactly 3 hours, %s to %s", async (start, end) => {
+    const res = await book({ ...standup, startAt: `2030-01-15T${start}:00+07:00`, endAt: `2030-01-15T${end}:00+07:00` });
+    expect(res.status).toBe(201);
+  });
+
+  it("rejects 3 hours and 15 minutes", async () => {
+    const res = await book({ ...standup, startAt: "2030-01-15T09:00:00+07:00", endAt: "2030-01-15T12:15:00+07:00" });
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: "A booking can be at most 3 hours long" });
+  });
+
   it("rejects more attendees than the room fits", async () => {
     const res = await book({ ...standup, attendees: CHIANG_MAI.capacity + 1 });
     expect(res.status).toBe(400);

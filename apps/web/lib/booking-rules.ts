@@ -3,9 +3,9 @@
 export const OPENING_HOUR = 8;
 export const CLOSING_HOUR = 18;
 export const SLOT_MINUTES = 30;
-export const MAX_DURATION_MINUTES = 4 * 60;
+export const MAX_DURATION_MINUTES = 3 * 60;
 
-export const DURATIONS = [30, 60, 90, 120, 180, 240];
+export const DURATIONS = [30, 60, 90, 120, 180];
 
 export const START_TIMES: string[] = [];
 for (let minutes = OPENING_HOUR * 60; minutes < CLOSING_HOUR * 60; minutes += SLOT_MINUTES) {
@@ -27,7 +27,7 @@ export function validateBooking(draft: BookingDraft): string | null {
   const endMinutes = hours * 60 + minutes + draft.durationMinutes;
 
   if (endMinutes > CLOSING_HOUR * 60) return `Meetings must end by ${CLOSING_HOUR}:00`;
-  if (draft.durationMinutes > MAX_DURATION_MINUTES) return "Meetings can be at most 4 hours long";
+  if (draft.durationMinutes > MAX_DURATION_MINUTES) return "A booking can be at most 3 hours long";
   if (draft.attendees < 1) return "Add at least one attendee";
   if (draft.attendees > draft.capacity) return `This room fits ${draft.capacity} people`;
   return null;
