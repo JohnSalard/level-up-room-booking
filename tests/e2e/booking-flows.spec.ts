@@ -39,6 +39,39 @@ test("edits a booking from My bookings", async ({ page }) => {
   await expect(row.getByRole("link", { name: /to your calendar/ })).toHaveAttribute("href", /\/ics$/);
 });
 
+test("moves a booking to a free time, but not onto another booking", async ({ page }) => {
+  const day = farWeekday();
+  const title = uniqueTitle("Movable");
+  const book = async (name: string, start: string) => {
+    await page.goto(`/rooms/${ROOMS.samui}/book?date=${day}&start=${start}&duration=60`);
+    await page.getByLabel("Title").fill(name);
+    await page.getByRole("button", { name: "Book room" }).click();
+    await expect(page.getByRole("status")).toContainText("Booked");
+  };
+
+  await actAs(page, USERS.ton);
+  await book(uniqueTitle("In the way"), "15:00");
+  await actAs(page, USERS.ploy);
+  await book(title, "09:00");
+
+  await page.goto("/my-bookings");
+  const row = page.getByRole("listitem").filter({ hasText: title });
+  await row.getByRole("link", { name: `Edit ${title}` }).click();
+  await page.getByLabel("Start").selectOption("11:00");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByText("Your booking was updated.")).toBeVisible();
+  await expect(row).toContainText("11:00");
+
+  await row.getByRole("link", { name: `Edit ${title}` }).click();
+  await page.getByLabel("Start").selectOption("15:00");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByRole("status")).toContainText("Samui is already booked at that time");
+  await expect(page).toHaveURL(/\/bookings\/[^/]+\/edit$/);
+
+  await page.goto("/my-bookings");
+  await expect(row).toContainText("11:00");
+});
+
 test("joins the waitlist and is told when the slot opens up", async ({ page }) => {
   const day = farWeekday();
   const title = uniqueTitle("Squad sync");

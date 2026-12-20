@@ -136,6 +136,17 @@ export function repositoryContract(name: string, factory: RepositoryFactory) {
         expect(moved?.checkedInAt).toBeNull();
       });
 
+      it("keeps the check-in when only the end changes and clears it when the room changes", async () => {
+        const created = await repo.createBooking(booking());
+        await repo.checkInBooking(created.id, at("09:50"));
+
+        // the edit form sends the room and start again even when they stay the same
+        const extended = await repo.updateBooking(created.id, { roomId: phuket.id, startAt: at("10:00"), endAt: at("11:30") }, at("09:55"));
+        expect(extended).toMatchObject({ endAt: at("11:30"), checkedInAt: at("09:50") });
+        const moved = await repo.updateBooking(created.id, { roomId: sukhothai.id }, at("09:56"));
+        expect(moved).toMatchObject({ roomId: sukhothai.id, startAt: at("10:00"), checkedInAt: null });
+      });
+
       it("does not check in a cancelled booking", async () => {
         const created = await repo.createBooking(booking());
         await repo.setBookingStatus(created.id, "cancelled");
