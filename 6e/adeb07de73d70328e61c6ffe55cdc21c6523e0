@@ -1,0 +1,26 @@
+tests/contract/repository-contract.ts
+  s_538ec7195a75df::t_e6e5af862737b2 139-149
+tests/integration/booking-changes-api.test.ts
+  s_538ec7195a75df::t_e6e5af862737b2 136-220
+spec.md
+  s_538ec7195a75df::t_e6e5af862737b2 3
+  s_538ec7195a75df::t_a77eebb5ab1c7f 1-2,4-121
+tests/e2e/booking-flows.spec.ts
+  s_538ec7195a75df::t_e6e5af862737b2 42-74
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.3",
+  "base_commit_sha": "6eadeb07de73d70328e61c6ffe55cdc21c6523e0",
+  "prompts": {},
+  "sessions": {
+    "s_538ec7195a75df": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b9c20333-79de-4ff8-aff4-e3727b21b866",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "chatuphol Benjamitr <chatuphol.ben@axonstech.com>"
+    }
+  }
+}
