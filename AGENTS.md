@@ -1,7 +1,7 @@
 # คู่มือ Agent: Room Booking
 
 ระบบภายในสำหรับจองห้องประชุม กฎหลักคือห้องเดียวกันห้ามมีการจองที่เวลาทับกัน
-คู่มือนี้บอกว่าอะไรอยู่ที่ไหน กฎใดยืนยันแล้ว และต้องตรวจอะไรเมื่อแก้ ส่วนรายการฟีเจอร์และ API ทั้งหมดอยู่ใน `README.md`
+คู่มือนี้บอกว่าอะไรอยู่ที่ไหน กฎใดมีหลักฐานแบบไหน และต้องตรวจอะไรเมื่อแก้ ส่วนรายการฟีเจอร์และ API ทั้งหมดอยู่ใน `README.md`
 ถ้าคู่มือขัดกับ code ให้เชื่อ code และ test แล้วแจ้งทีม
 
 ## ข้อห้ามและข้อควรระวัง
@@ -67,43 +67,67 @@ Browser → `apps/web` (Next.js ฝั่ง server) → HTTP → `apps/api` (Ex
 
 ถ้าเลือกจองซ้ำ ขั้นที่ 3 จะเรียก `POST /bookings/series` แทน
 
-## Business Rules ที่ยืนยันแล้ว
+### ตัวอย่าง: ยกเลิกการจอง แล้วแจ้งคนในคิว
 
-ชื่อไฟล์ test ด้านล่างอยู่ใน `tests/integration/` ถ้าไม่ได้ระบุ path
+1. `apps/web/components/CancelButton.tsx` ถามยืนยัน แล้วเรียก `cancelBookingAction` ใน `apps/web/app/actions.ts`
+2. `router.post("/:id/cancel")` ใน `apps/api/src/routes/bookings.ts` ตรวจว่ามีการจอง เป็นเจ้าของ ยังไม่ยกเลิก และยังไม่เริ่ม
+3. `setBookingStatus()` เปลี่ยน `bookings.status` จาก `confirmed` เป็น `cancelled`
+4. `recordAudit()` เพิ่มแถว `cancelled` ใน `booking_audit_log`
+5. `offerFreedSlot()` ใน `apps/api/src/bookings/waitlist.ts` หาคนแรกที่ยัง `waiting` และช่วงของเขาว่างทั้งหมด
+6. `setWaitlistStatus()` เปลี่ยนคิวของคนนั้นเป็น `notified` แล้ว `createNotification()` สร้างแจ้งเตือนพร้อมลิงก์จอง
+
+สถานะคิว: `waiting` รออยู่, `notified` แจ้งแล้ว, `left` ออกจากคิว
+Audit log เก็บเฉพาะเหตุการณ์ของการจอง **ไม่เก็บการเปลี่ยนสถานะคิวหรือการแจ้งเตือน**
+ขั้น 3–6 เขียนแยกกันโดยไม่มี transaction ครอบ (ดูคำถามข้อ 10)
+
+## Business Rules ที่ระบบทำอยู่
+
+หัวข้อนี้ยืนยันว่า code ทำแบบนี้ **ไม่ได้ยืนยันว่าทีมตั้งใจ**
+แต่ละกฎแยกหลักฐานเป็น **Test** (มี test ตรวจ) และ **Code เท่านั้น** (ยังไม่มี test ถ้าแก้ควรเพิ่ม)
+ชื่อไฟล์ test อยู่ใน `tests/integration/` ถ้าไม่ได้ระบุ path
 
 **1. เวลาที่จองได้**
 - เงื่อนไข: ไม่ใช่อดีต, 08:00–18:00, เริ่มและจบทุก 15 นาที, ไม่เกิน 3 ชั่วโมง, จำนวนคนไม่เกินความจุ, ห้องเปิดใช้งาน
 - ผู้ใช้เห็น: ข้อความของกฎแรกที่ผิด เช่น `A booking can be at most 3 hours long`
-- หลักฐาน: `routes/bookings.ts`, `checkBookingTimes()` ใน `rules.ts`; `bookings-api.test.ts`, `tests/unit/booking-rules-api.test.ts`
+- Test: `bookings-api.test.ts` (เวลาทำการ 3 ชั่วโมง ความจุ), `booking-changes-api.test.ts` (ห้องปิด), `tests/unit/booking-rules-api.test.ts` (ทุกกฎเวลาใน `checkBookingTimes()`)
+- Code เท่านั้น: กฎห้ามจองอดีตและทุก 15 นาทีของ `POST /bookings` ซึ่งเขียนแยกใน `routes/bookings.ts` ไม่ได้เรียก `checkBookingTimes()`
 
 **2. ห้ามเวลาทับกันในห้องเดียวกัน**
 - เงื่อนไข: เทียบเฉพาะการจองสถานะ `confirmed` และช่วงปิดซ่อม
-- ผู้ใช้เห็น: `<ห้อง> is already booked at that time` พร้อมปุ่ม **Join the waitlist** ถ้าปิดซ่อมจะเห็น `is closed for maintenance at that time`
-- หลักฐาน: `overlap.ts`; `bookings-api.test.ts` ("rejects a booking that overlaps…", "ignores cancelled bookings…"), `booking-changes-api.test.ts`
+- ผู้ใช้เห็น: `<ห้อง> is already booked at that time` หรือ `is closed for maintenance at that time` ส่วนปุ่ม **Join the waitlist** มีเฉพาะฟอร์มจองครั้งเดียว ฟอร์มแก้ไขและการจองซ้ำไม่มี
+- Test: `bookings-api.test.ts` ("rejects a booking that overlaps…", "ignores cancelled bookings…"), `booking-changes-api.test.ts`, `tests/unit/overlap.test.ts`
+- Code เท่านั้น: เวลาที่ชนกันพอดี (จบ 11:00 เริ่ม 11:00) ถือว่าทับกัน test ที่เกี่ยวข้องถูก skip อยู่ (ดูคำถามข้อ 1)
 
-**3. สิทธิ์**
+**3. สิทธิ์และช่วงเวลาที่แก้ได้**
 - เงื่อนไข: แก้ ยกเลิก และเช็กอินได้เฉพาะเจ้าของ แก้หรือยกเลิกได้ก่อนเวลาเริ่มเท่านั้น ส่วน `/admin` ต้องเป็น admin
-- ผู้ใช้เห็น: 403 เช่น `You can only cancel your own bookings` หรือหน้า **Admins only**
-- หลักฐาน: `routes/bookings.ts`, `requireAdmin` ใน `http.ts`; `bookings-api.test.ts`, `booking-changes-api.test.ts`, `me-and-admin-api.test.ts`, `tests/e2e/admin.spec.ts`
+- ผู้ใช้เห็น: My bookings แสดงเฉพาะรายการของตัวเอง ข้อความ 403 เช่น `You can only cancel your own bookings` จึงเป็นผลจาก API ที่ผู้ใช้เว็บไม่เจอตามปกติ ผู้ที่ไม่ใช่ admin เห็นหน้า **Admins only**
+- ระวัง: ปุ่ม **Cancel** ยังแสดงหลังประชุมเริ่ม แต่กดแล้วได้ `Cannot cancel a booking that has already started`
+- Test: `bookings-api.test.ts` (ยกเลิกของคนอื่นไม่ได้), `booking-changes-api.test.ts` (แก้ได้เฉพาะเจ้าของและก่อนเริ่ม, เช็กอินได้เฉพาะเจ้าของ), `me-and-admin-api.test.ts` (`/admin` เฉพาะ admin)
+- Test ที่ต้องรันแยก: `tests/e2e/admin.spec.ts` (หน้า **Admins only**) ไม่อยู่ใน `pnpm test` ต้องใช้ `pnpm test:e2e`
+- Code เท่านั้น: การห้าม*ยกเลิก*หลังเริ่ม, การห้ามยกเลิกซ้ำ และการห้าม admin แก้ ยกเลิก หรือเช็กอินแทนเจ้าของ (test ลองเฉพาะพนักงานคนอื่น)
 
 **4. เช็กอิน**
 - เงื่อนไข: ตั้งแต่ 15 นาทีก่อนถึง 15 นาทีหลังเวลาเริ่ม ทำได้ครั้งเดียว ถ้าย้ายห้องหรือเวลาเริ่มต้องเช็กอินใหม่
 - ผู้ใช้เห็น: ปุ่ม **Check in** เฉพาะช่วงนั้น แล้วเป็นป้าย **Checked in**
-- หลักฐาน: `checkInState()` ใน `rules.ts`, `updateBooking()` ใน repository; `booking-changes-api.test.ts`, `tests/contract/repository-contract.ts`
+- Test: `booking-changes-api.test.ts`, `tests/unit/booking-rules-api.test.ts` (`checkInState()`), `tests/contract/repository-contract.ts` (ย้ายแล้วล้างเช็กอิน)
+- Code เท่านั้น: การแสดงปุ่มและป้ายใน `apps/web/app/my-bookings/page.tsx`
 
 **5. คืนห้องเมื่อไม่มีใครเช็กอิน**
 - เงื่อนไข: เลยเวลาเริ่มเกิน 15 นาทีและยังไม่เช็กอิน สถานะเปลี่ยนเป็น `released`
 - ผู้ใช้เห็น: แจ้งเตือน `<ชื่อ> was released` และป้าย **Released, nobody checked in** ใน My bookings
-- หลักฐาน: `no-show.ts`; `tests/unit/no-show-job.test.ts`, `waitlist-notifications-api.test.ts`
+- Test: `tests/unit/no-show-job.test.ts`, `waitlist-notifications-api.test.ts`
+- Code เท่านั้น: ป้ายใน My bookings
 
 **6. คิวรอ**
 - เงื่อนไข: เข้าคิวได้เฉพาะช่วงที่คนอื่นถืออยู่ เมื่อยกเลิก ย้าย หรือคืนห้อง ระบบแจ้งคนแรกที่ช่วงเวลาของเขาว่างทั้งหมด เพียงคนเดียว
-- ผู้ใช้เห็น: `<ห้อง> is free` พร้อมลิงก์จอง **ระบบไม่จองหรือกันห้องให้**
-- หลักฐาน: `offerFreedSlot()` ใน `waitlist.ts`, `routes/me.ts`; `waitlist-notifications-api.test.ts`
+- ผู้ใช้เห็น: `<ห้อง> is free` พร้อมปุ่ม **Book it** และหน้า Waitlist ขึ้น **Slot is free** กับปุ่ม **Book now** โดย**ระบบไม่จองหรือกันห้องให้** คนอื่นจองตัดหน้าได้
+- ระวัง: คนที่ `notified` แล้วไม่กลับเข้าคิวเอง ถ้าพลาดต้องเข้าคิวใหม่ และป้าย **Slot is free** ยังขึ้นแม้ห้องถูกจองไปแล้ว
+- Test: `waitlist-notifications-api.test.ts` (ลำดับคิว แจ้งคนเดียว ข้ามคนที่ยังไม่ว่าง ย้าย คืนห้อง)
+- Code เท่านั้น: แถว audit `cancelled`, สถานะหลังพลาดคิว และหน้าจอ Waitlist
 
 ## คำถามที่ยังไม่ชัด: ถามทีมก่อนแก้
 
-ข้อเหล่านี้คือพฤติกรรมปัจจุบัน ไม่ใช่กฎที่ยืนยันแล้ว อย่าแก้หรือเขียน test ล็อกไว้เอง
+ข้อเหล่านี้คือพฤติกรรมปัจจุบันที่อาจไม่ได้ตั้งใจ อย่าแก้หรือเขียน test ล็อกไว้เอง
 
 1. **ประชุมต่อกันทันทีได้ไหม** ตอนนี้จอง 11:00 ต่อจากรายการที่จบ 11:00 ได้ 409 เพราะ `overlaps()` ใช้ `<=` test ถูก skip รอทีม product
 2. **สูงสุด 3 หรือ 4 ชั่วโมง** API บังคับ 3 แต่ `apps/web/lib/booking-rules.ts` ยังให้เลือก 4 ผู้ใช้จึงเจอ error หลังกดจอง (comment ใน API ระบุว่าฝ่ายอาคารขอลดเหลือ 3)
@@ -114,6 +138,8 @@ Browser → `apps/web` (Next.js ฝั่ง server) → HTTP → `apps/api` (Ex
 7. **ปิดห้องที่มีการจองค้างอยู่** รายการเดิมยังอยู่และไม่มีการแจ้งเจ้าของ ควรทำอย่างไร
 8. **คนแรกในคิวไม่จอง** ไม่มีการแจ้งคนถัดไปจนกว่าช่องจะว่างอีกครั้ง และการลบช่วงปิดซ่อมไม่แจ้งคิว ตั้งใจหรือไม่
 9. **ข้อมูลที่อ่านได้โดยไม่ระบุผู้ใช้** `GET /bookings`, `/schedule/day` และ `/users` (มีอีเมล) ควรจำกัดไหม และจะมี login เมื่อไร
+10. **ไม่มี transaction ครอบการยกเลิกและแจ้งคิว** ถ้าการสร้างแจ้งเตือนล้มเหลว API ตอบ 500 แต่การจองถูกยกเลิกและคิวเป็น `notified` ไปแล้ว โดยคนในคิวไม่ได้รับแจ้ง และยกเลิกซ้ำได้ 409 (จำลองกับ `InMemoryRepository` แล้ว ยังไม่ได้ลองกับ Postgres)
+11. **ป้าย Slot is free ที่ไม่ตรงความจริง** ควรเปลี่ยนสถานะคิวเมื่อมีคนจองช่วงนั้นไปแล้วไหม
 
 ## ติดตั้งและเปิดระบบ
 
@@ -149,7 +175,12 @@ API รัน migration เองเมื่อ start ในคอนเทน�
 | E2E | `pnpm test:e2e` | ระบบเปิดที่ :3000 และ Chromium ของ Playwright (ขออนุญาตก่อนติดตั้ง) |
 
 ปกติ `pnpm test` จะข้าม 2 เคสใน `bookings-api.test.ts` (คำถามข้อ 1 และ 3) และ e2e ข้าม 1 เคสใน `booking.spec.ts`
-ให้รายงานเคสที่ข้ามทุกครั้ง ผล in-memory ไม่ได้ยืนยัน SQL หรือการจองพร้อมกัน
+ให้รายงานเคสที่ข้ามทุกครั้ง
+
+**สิ่งที่ผลผ่านยังไม่ยืนยัน**
+- `pnpm test` ยิง HTTP เข้า `createApp()` ตรง ใช้ route และกฎชุดเดียวกับของจริง แต่ไม่ผ่านหน้าเว็บ ไม่ยืนยัน SQL และไม่ยืนยันการจองพร้อมกัน
+- `pnpm test:pg` ตรวจ repository ทีละ method ไม่ได้ตรวจเส้นทางเต็ม ถ้าจะรัน integration กับ Postgres ให้รัน `pnpm exec vitest run --config vitest.pg.config.ts` บนฐานที่ทิ้งได้
+- เวลาจำลอง (`createApp(repo, { now })`) ไม่มีผลกับ `POST /bookings` และการยกเลิก เพราะทั้งสองใช้ `Date.now()`
 
 ## แก้ส่วนไหน ต้องตรวจอะไร
 
