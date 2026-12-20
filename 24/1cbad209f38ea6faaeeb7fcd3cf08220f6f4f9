@@ -1,0 +1,20 @@
+AGENTS.md
+  s_270f732d79d400::t_e7515fa2ec60a2 4,70,72-87,92-93,97-98,101,103-104,112-113,118-119,123-126,130,141-142,178-183
+  s_270f732d79d400::t_95199e333fc0a8 99,105-107
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.3",
+  "base_commit_sha": "241cbad209f38ea6faaeeb7fcd3cf08220f6f4f9",
+  "prompts": {},
+  "sessions": {
+    "s_270f732d79d400": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "85d0e9c9-e8ad-42c6-b32e-7e07febd0986",
+        "model": "unknown"
+      },
+      "human_author": "chatuphol Benjamitr <chatuphol.ben@axonstech.com>"
+    }
+  }
+}
